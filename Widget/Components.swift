@@ -288,15 +288,25 @@ struct StatsLine: View {
     let cluster: ClusterSnapshot
 
     var body: some View {
+        // Every stat is fixed width, so drop the least important ones when the card is narrow
+        // (rather than forcing the card, and the whole widget, wider than it can be).
+        ViewThatFits(in: .horizontal) {
+            line(workloads: true, restarts: true)
+            line(workloads: true, restarts: false)
+            line(workloads: false, restarts: false)
+        }
+    }
+
+    private func line(workloads: Bool, restarts: Bool) -> some View {
         let c = cluster
-        HStack(spacing: 8) {
+        return HStack(spacing: 8) {
             stat("\(c.podsRunning)", "pods")
             if c.podsBad > 0 { stat("\(c.podsBad)", "unhealthy", warn: true) }
-            if let t = c.workloadsTotal, t > 0 {
+            if workloads, let t = c.workloadsTotal, t > 0 {
                 let r = c.workloadsReady ?? 0
                 stat("\(r)/\(t)", "workloads", warn: r < t)
             }
-            if let r = c.restarts, r > 0 { stat(fmtCount(r), "restarts") }
+            if restarts, let r = c.restarts, r > 0 { stat(fmtCount(r), "restarts") }
             Spacer(minLength: 0)
         }
         .lineLimit(1)

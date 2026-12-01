@@ -204,15 +204,10 @@ struct ClustersXL: View {
         let rest = Array(live.dropFirst(3)) + snapshot.down
         VStack(alignment: .leading, spacing: 6) {
             ClustersHeader(snapshot: snapshot)
-            HStack(alignment: .top, spacing: 10) {
-                ForEach(live.prefix(3)) { c in
-                    TapLink(url: snapshot.link(c)) {
-                        ClusterDetail(cluster: c, signingIn: snapshot.signingIn(c),
-                                      maxNodes: 9, maxIssues: 2, sparkHeight: 16)
-                            .padding(8)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(.quaternary.opacity(0.6)))
-                    }
+            // Big clusters have more nodes and failing pods than fit; trim lists until the cards fit.
+            ViewThatFits(in: .vertical) {
+                ForEach(Self.limits, id: \.self) { l in
+                    cards(Array(live.prefix(3)), maxNodes: l.nodes, maxIssues: l.issues)
                 }
             }
             if !rest.isEmpty {
@@ -231,6 +226,24 @@ struct ClustersXL: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private struct Limit: Hashable { let nodes: Int; let issues: Int }
+    private static let limits: [Limit] =
+        [(9, 2), (8, 2), (7, 2), (6, 1), (5, 1), (4, 1), (3, 0), (2, 0), (0, 0)].map { Limit(nodes: $0, issues: $1) }
+
+    private func cards(_ clusters: [ClusterSnapshot], maxNodes: Int, maxIssues: Int) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            ForEach(clusters) { c in
+                TapLink(url: snapshot.link(c)) {
+                    ClusterDetail(cluster: c, signingIn: snapshot.signingIn(c),
+                                  maxNodes: maxNodes, maxIssues: maxIssues, sparkHeight: 16)
+                        .padding(8)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(.quaternary.opacity(0.6)))
+                }
             }
         }
     }
